@@ -1,0 +1,9 @@
+# ==============================================================================
+# Proyecto: BlindSpot AI (BS-AI) - Auxiliar de estacionamiento inteligente
+# Objetivo: Herramientas de PC para cargar MicroPython en las ESP32 y librerias
+#           del servidor (IA YOLOv8 con OpenCV).
+# Integrantes: Diego Martinez Caudillo y Axel Salazar
+# ==============================================================================
+esptool==4.8.1
+mpremote==1.24.1
+ultralytics>=8.0
