@@ -1,0 +1,397 @@
+<!doctype html>
+<!-- ==========================================================================
+  Proyecto: BlindSpot AI (BS-AI) - Auxiliar de estacionamiento inteligente
+  Objetivo: Dashboard web en tiempo real (distancia, zonas, sensores, historial,
+            camara con IA, eventos, sonido de alerta y estado de la nube).
+  Integrantes: Diego Martinez Caudillo y Axel Salazar
+=========================================================================== -->
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0a0e13">
+<title>Auxiliar de estacionamiento</title>
+<style>
+:root{--bg:#0a0e13;--card:#111821;--line:#1e2833;--txt:#e6edf3;--mut:#7d8a99;
+--libre:#22c55e;--pre:#eab308;--cui:#f97316;--alto:#ef4444;--z:#22c55e}
+*{box-sizing:border-box;margin:0}
+body{background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;min-height:100vh;transition:background .4s}
+body.alarma{background:#1c0709}
+.wrap{max-width:1100px;margin:auto;padding:16px;display:grid;gap:14px;grid-template-columns:1.15fr 1fr}
+header{grid-column:1/-1;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+h1{font-size:18px;font-weight:650;margin-right:auto}
+h1 small{display:block;color:var(--mut);font-weight:400;font-size:12px}
+.pill{display:flex;align-items:center;gap:6px;padding:5px 11px;border:1px solid var(--line);border-radius:99px;font-size:12px;color:var(--mut);background:var(--card)}
+.dot{width:8px;height:8px;border-radius:50%;background:#475569}
+.pill.on .dot{background:var(--libre);box-shadow:0 0 8px var(--libre)}
+.pill.off .dot{background:var(--alto)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.card h2{font-size:11px;text-transform:uppercase;letter-spacing:1.2px;color:var(--mut);font-weight:600;margin-bottom:12px;display:flex;justify-content:space-between;gap:8px}
+#banner{grid-column:1/-1;display:none;align-items:center;gap:14px;padding:14px 18px;border-radius:16px;background:linear-gradient(90deg,#7f1d1d,#ef4444);font-weight:700;font-size:18px;animation:pulso .5s ease-in-out infinite alternate;box-shadow:0 0 30px rgba(239,68,68,.45)}
+#banner span{font-weight:500;font-size:14px;opacity:.9;margin-left:auto}
+body.alarma #banner{display:flex}
+@keyframes pulso{to{filter:brightness(1.35)}}
+.hero{grid-row:span 2;display:flex;flex-direction:column}
+.gauge{max-width:380px;width:100%;margin:4px auto 0}
+.gauge svg{width:100%;display:block;overflow:visible}
+#arc{transition:stroke-dashoffset .25s ease,stroke .3s}
+#num{font-size:46px;font-weight:750;fill:var(--txt);font-variant-numeric:tabular-nums}
+.zrow{display:flex;justify-content:center;align-items:center;gap:10px;margin:6px 0 18px}
+#zona{padding:5px 16px;border-radius:99px;font-weight:700;letter-spacing:1px;font-size:14px;color:#0a0e13;background:var(--z);transition:background .3s}
+#trend{color:var(--mut);font-size:13px;min-width:92px}
+.ia-box{margin-top:12px;border:1px solid var(--line);background:#0d131b;border-radius:12px;padding:10px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px}
+.ia-box small{display:block;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.8px}
+.ia-box b{font-size:13px;color:var(--txt)}
+.ia-tag{padding:4px 10px;border-radius:99px;font-size:11px;font-weight:700;background:#1e293b;color:#e2e8f0;white-space:nowrap}
+.ruler{position:relative;margin:0 4px}
+.bands{display:flex;height:10px;border-radius:99px;overflow:hidden}
+.bands div{opacity:.85}
+#marker{position:absolute;top:-7px;width:3px;height:24px;border-radius:2px;background:#fff;box-shadow:0 0 8px #fff;transform:translateX(-50%);transition:left .25s ease}
+.ticks{position:relative;height:16px;margin-top:6px;font-size:11px;color:var(--mut)}
+.ticks span{position:absolute;transform:translateX(-50%)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:auto;padding-top:18px}
+.stat{border:1px solid var(--line);border-radius:12px;padding:10px}
+.stat b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.stat small{color:var(--mut);font-size:11px}
+.sens{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.s{border:1px solid var(--line);border-radius:14px;padding:12px;display:flex;gap:12px;align-items:center;transition:background .2s,border-color .2s}
+.s svg{width:30px;height:30px;flex:none;stroke:var(--mut);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;transition:stroke .2s}
+.s b{display:block;font-size:14px}
+.s small{color:var(--mut);font-size:12px}
+.s.on{border-color:var(--alto);background:rgba(239,68,68,.13)}
+.s.on svg{stroke:var(--alto)}
+.s.on small{color:#fca5a5}
+.s.na{opacity:.4}
+canvas{width:100%;height:170px;display:block}
+.cam{aspect-ratio:4/3;background:#06090c;border-radius:12px;display:grid;place-items:center;overflow:hidden;color:var(--mut);text-align:center;font-size:13px;border:1px dashed var(--line)}
+.cam img{width:100%;height:100%;object-fit:cover;display:block}
+#log{list-style:none;padding:0;max-height:200px;overflow:auto;font-size:13px}
+#log li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+#log li:last-child{border:0}
+#log time{color:var(--mut);font-variant-numeric:tabular-nums;flex:none}
+#log .a{color:#fca5a5}
+#log .w{color:#fde68a}
+#log .g{color:#86efac}
+button{background:var(--card);color:var(--txt);border:1px solid var(--line);border-radius:99px;padding:5px 12px;font:inherit;font-size:12px;cursor:pointer}
+button.on{border-color:var(--libre);color:var(--libre)}
+#banner b{white-space:nowrap}
+h1 small a{color:#93c5fd;text-decoration:none}
+h1 small a:hover{text-decoration:underline}
+@media(max-width:820px){.wrap{grid-template-columns:1fr;padding:12px}.hero{grid-row:auto}
+#banner{flex-wrap:wrap;gap:4px 10px;font-size:16px}#banner span{margin-left:0;width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Auxiliar de estacionamiento<small>ESP32 · WiFi · Servidor PC + IA + Nube <span id="nubeLinks"></span></small></h1>
+    <div class="pill" id="pEmisor"><i class="dot"></i>Emisor</div>
+    <div class="pill" id="pCam"><i class="dot"></i>ESP-CAM</div>
+    <div class="pill" id="pIA" title=""><i class="dot"></i>IA</div>
+    <div class="pill" id="pNube" title=""><i class="dot"></i>Nube</div>
+    <button id="btnSon">Sonido: off</button>
+  </header>
+
+  <div id="banner"><b>⚠ ALARMA</b><em id="bannerTxt" style="font-style:normal"></em><span id="bannerCnt"></span></div>
+
+  <section class="card hero">
+    <h2>Distancia <span id="hz">— Hz</span></h2>
+    <div class="gauge">
+      <svg viewBox="0 0 220 130">
+        <path d="M20 115 A90 90 0 0 1 200 115" stroke="#1e2833" stroke-width="16" fill="none" stroke-linecap="round"/>
+        <path id="arc" d="M20 115 A90 90 0 0 1 200 115" stroke="var(--z)" stroke-width="16" fill="none" stroke-linecap="round" stroke-dasharray="282.74" stroke-dashoffset="282.74"/>
+        <g id="gticks"></g>
+        <text id="num" x="110" y="98" text-anchor="middle">---</text>
+        <text x="110" y="122" text-anchor="middle" fill="#7d8a99" font-size="13">cm</text>
+      </svg>
+    </div>
+    <div class="zrow"><span id="zona">ESPERANDO</span><span id="trend"></span></div>
+    <div class="ruler">
+      <div class="bands" id="bands"></div>
+      <div id="marker" style="left:100%"></div>
+      <div class="ticks" id="ticks"></div>
+    </div>
+    <div class="ia-box">
+      <div>
+        <small>Análisis IA local</small>
+        <b id="iaTxt">Esperando datos...</b>
+        <small id="iaDet" style="text-transform:none;letter-spacing:0;margin-top:3px"></small>
+      </div>
+      <span class="ia-tag" id="iaTag">LIBRE</span>
+    </div>
+    <div class="stats">
+      <div class="stat"><small>Mínima (60 s)</small><b id="sMin">—</b></div>
+      <div class="stat"><small>Alarmas</small><b id="sAl">0</b></div>
+      <div class="stat"><small>Encendido</small><b id="sUp">—</b></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Sensores <span id="actCnt">0 activos</span></h2>
+    <div class="sens">
+      <div class="s" id="sPIR"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.5 5.5a9.2 9.2 0 0 0 0 13M18.5 5.5a9.2 9.2 0 0 1 0 13"/></svg><div><b>PIR</b><small>—</small></div></div>
+      <div class="s" id="sULT"><svg viewBox="0 0 24 24"><rect x="2" y="9" width="5" height="6" rx="1"/><path d="M11 8.5a5 5 0 0 1 0 7M14.5 6a8.5 8.5 0 0 1 0 12M18 3.5a12 12 0 0 1 0 17"/></svg><div><b>Ultrasónico</b><small>—</small></div></div>
+      <div class="s" id="sIR"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="5" height="8" rx="1"/><path d="M9 12h9" stroke-dasharray="2 2.5"/><path d="M19 7v10M22 9v6"/></svg><div><b>Infrarrojo</b><small>—</small></div></div>
+      <div class="s na" id="sCAM"><svg viewBox="0 0 24 24"><rect x="2.5" y="7" width="19" height="13" rx="2.5"/><circle cx="12" cy="13.5" r="3.6"/><path d="M8.5 7l1.6-3h3.8l1.6 3"/></svg><div><b>ESP-CAM</b><small>sin conectar</small></div></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Historial <span>últimos 60 s</span></h2>
+    <canvas id="chart"></canvas>
+  </section>
+
+  <section class="card">
+    <h2>Cámara <span id="camEst">offline</span></h2>
+    <div class="cam" id="camBox">ESP-CAM sin señal<br>Revisa que esté conectada a la red pruebaesp</div>
+  </section>
+
+  <section class="card">
+    <h2>Eventos <button id="btnClr">Limpiar</button></h2>
+    <ul id="log"></ul>
+  </section>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const COL = {LIBRE:'#22c55e', PRECAUCION:'#eab308', CUIDADO:'#f97316', ALTO:'#ef4444'};
+const NIV = {LIBRE:0, PRECAUCION:1, CUIDADO:2, ALTO:3};
+const ESCALA = 200;
+const ARC = 282.74;
+let cfg = null, zona = 'LIBRE', hist = [], conectado = null, alarmaPrev = false, nAl = 0;
+let ultimaValida = null, tValida = 0, dRef = null, tRef = 0, trend = 0;
+let oledPrev = null, camPrev = null, zonaPrev = null, iaPrev = null, camUrl = '';
+let cargandoCam = false, ultimoFrameCam = 0, imgCamEl = null, emisorOk = true, nubePrev;
+let resp = 0, hz = 0, sonido = false, actx = null, sigBeep = 0, estado = {alarma:false, zona:'LIBRE', valida:false};
+
+const hora = () => new Date().toLocaleTimeString('es-MX', {hour12:false});
+function log(txt, cls){
+  const li = document.createElement('li');
+  li.innerHTML = '<time>' + hora() + '</time><span class="' + (cls||'') + '"></span>';
+  li.lastChild.textContent = txt;
+  $('log').prepend(li);
+  while ($('log').children.length > 40) $('log').lastChild.remove();
+}
+function pill(id, on){ $(id).className = 'pill ' + (on ? 'on' : 'off'); }
+function zonaBase(d){ return d <= cfg.alto ? 'ALTO' : d <= cfg.cuidado ? 'CUIDADO' : d <= cfg.precaucion ? 'PRECAUCION' : 'LIBRE'; }
+function calcZona(d){
+  const n = zonaBase(d);
+  const lim = {PRECAUCION:cfg.precaucion, CUIDADO:cfg.cuidado, ALTO:cfg.alto}[zona];
+  return (NIV[n] < NIV[zona] && d <= lim + cfg.hist) ? zona : n;
+}
+function fmtUp(s){ const h = Math.floor(s/3600), m = Math.floor(s%3600/60); return h ? h+'h '+m+'m' : m+'m '+(s%60)+'s'; }
+
+function armar(){
+  const tramos = [['ALTO',0,cfg.alto],['CUIDADO',cfg.alto,cfg.cuidado],['PRECAUCION',cfg.cuidado,cfg.precaucion],['LIBRE',cfg.precaucion,ESCALA]];
+  $('bands').innerHTML = tramos.map(t => '<div style="flex:' + (t[2]-t[1]) + ';background:' + COL[t[0]] + '"></div>').join('');
+  $('ticks').innerHTML = [0,cfg.alto,cfg.cuidado,cfg.precaucion,ESCALA].map(v =>
+    '<span style="left:' + (v/ESCALA*100) + '%">' + (v === ESCALA ? v+'+' : v) + '</span>').join('');
+  let g = '';
+  [cfg.alto, cfg.cuidado].forEach(v => {
+    const f = 1 - v/cfg.precaucion, a = Math.PI * (1 - f);
+    const x1 = 110 + 81*Math.cos(a), y1 = 115 - 81*Math.sin(a), x2 = 110 + 99*Math.cos(a), y2 = 115 - 99*Math.sin(a);
+    g += '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="#0a0e13" stroke-width="2.5"/>';
+  });
+  $('gticks').innerHTML = g;
+}
+
+function refrescarCamara(url, camOn, ahora){
+  if (!camOn || !url){
+    camUrl = '';
+    imgCamEl = null;
+    cargandoCam = false;
+    $('camBox').innerHTML = 'ESP-CAM sin señal<br>Revisa que esté conectada a la red pruebaesp';
+    return;
+  }
+  camUrl = url;
+  if (!imgCamEl){
+    imgCamEl = document.createElement('img');
+    imgCamEl.alt = 'ESP-CAM';
+    $('camBox').replaceChildren(imgCamEl);
+  }
+  if (cargandoCam || ahora - ultimoFrameCam < 200) return;
+  cargandoCam = true;
+  ultimoFrameCam = ahora;
+  const sep = url.includes('?') ? '&' : '?';
+  const loader = new Image();
+  loader.onload = () => {
+    if (imgCamEl) imgCamEl.src = loader.src;
+    cargandoCam = false;
+  };
+  loader.onerror = () => {
+    cargandoCam = false;
+  };
+  loader.src = url + sep + 't=' + ahora;
+}
+
+function render(d){
+  if (!cfg){ cfg = d.cfg; armar(); }
+  const ahora = Date.now();
+
+  let dist = -1;
+  if (d.dist > 0){ dist = d.dist; ultimaValida = dist; tValida = ahora; }
+  else if (ultimaValida !== null && ahora - tValida <= cfg.hold) dist = ultimaValida;
+  const valida = dist > 0;
+
+  if (valida){
+    zona = calcZona(dist);
+    if (dRef === null){ dRef = dist; tRef = ahora; }
+    else if (ahora - tRef >= 400){ const dd = dRef - dist; trend = dd > 3 ? 1 : dd < -3 ? -1 : 0; dRef = dist; tRef = ahora; }
+  } else { zona = 'LIBRE'; trend = 0; dRef = null; }
+
+  const frac = valida ? 1 - Math.min(dist, cfg.precaucion)/cfg.precaucion : 0;
+  $('arc').style.strokeDashoffset = ARC * (1 - frac);
+  $('num').textContent = valida ? Math.round(dist) : '---';
+  document.documentElement.style.setProperty('--z', valida ? COL[zona] : '#475569');
+  $('zona').textContent = valida ? (zona === 'ALTO' ? '¡ALTO!' : zona) : 'DESPEJADO';
+  $('trend').textContent = trend > 0 ? '▼ acercándose' : trend < 0 ? '▲ alejándose' : '';
+  $('marker').style.left = (valida ? Math.min(dist, ESCALA)/ESCALA*100 : 100) + '%';
+
+  // bloque IA local
+  const iaEst = d.ia_estado || 'libre';
+  const iaTxt = d.ia_texto || 'Cajon libre';
+  $('iaTxt').textContent = iaTxt;
+  $('iaTag').textContent = iaEst.replace(/_/g, ' ').toUpperCase();
+  const sev = (iaEst === 'alto_critico' || iaEst === 'persona_cerca') ? 'a'
+            : (iaEst === 'libre') ? 'g' : 'w';
+  $('iaTag').style.background = {a:'#7f1d1d', w:'#713f12', g:'#14532d'}[sev];
+  const dets = d.ia_dets || [];
+  $('iaDet').textContent = d.ia_ok === false ? (d.ia_msg || 'IA no disponible')
+    : dets.length ? 'Cámara ve: ' + dets.map(o => o.n + ' ' + o.c + '%').join(', ') + (d.ia_fps ? ' · ' + d.ia_fps + ' fps' : '')
+    : (d.ia_fps ? 'Cámara no ve vehículos · ' + d.ia_fps + ' fps' : '');
+  if (iaPrev !== null && iaEst !== iaPrev){
+    const cls = sev;
+    log('IA: ' + iaTxt + ' (' + iaEst + ')', cls);
+  }
+  iaPrev = iaEst;
+
+  const ult = valida && dist <= cfg.alarma;
+  const camOn = d.cam >= 0;
+  const lista = [['PIR', d.pir == 1, 'sPIR', 'Movimiento', 'Sin movimiento'],
+                 ['ULT', ult, 'sULT', 'Objeto a ' + (valida ? Math.round(dist) : '') + ' cm', valida ? 'Lejos (' + Math.round(dist) + ' cm)' : 'Sin eco'],
+                 ['IR', d.ir == 1, 'sIR', 'Obstáculo', 'Libre']];
+  if (camOn) lista.push(['CAM', d.cam == 1, 'sCAM', 'Detección', 'Vigilando']);
+  lista.forEach(s => { const el = $(s[2]); el.className = 's' + (s[1] ? ' on' : ''); el.querySelector('small').textContent = s[1] ? s[3] : s[4]; });
+  if (!camOn){ $('sCAM').className = 's na'; $('sCAM').querySelector('small').textContent = 'sin conectar'; }
+  const activos = lista.filter(s => s[1]).map(s => s[0]);
+  $('actCnt').textContent = activos.length + ' activo' + (activos.length === 1 ? '' : 's');
+
+  const alarma = activos.length >= cfg.n_alarma;
+  document.body.classList.toggle('alarma', alarma);
+  $('bannerTxt').textContent = activos.join(' + ');
+  $('bannerCnt').textContent = activos.length + '/' + lista.length + ' sensores';
+  if (alarma && !alarmaPrev){ nAl++; log('ALARMA: ' + activos.join(' + ') + (valida ? ' · ' + Math.round(dist) + ' cm' : ''), 'a'); }
+  if (!alarma && alarmaPrev) log('Alarma terminada', 'g');
+  alarmaPrev = alarma;
+  if (valida && zona === 'ALTO' && zonaPrev !== 'ALTO') log('Zona ALTO a ' + Math.round(dist) + ' cm', 'w');
+  zonaPrev = valida ? zona : 'LIBRE';
+  estado = {alarma, zona, valida};
+
+  pill('pCam', camOn);
+  if (d.ia_ok !== undefined){ pill('pIA', d.ia_ok); $('pIA').title = d.ia_msg || ''; }
+  if (d.nube === null || d.nube === undefined){ $('pNube').className = 'pill'; }
+  else pill('pNube', d.nube);
+  $('pNube').title = d.nube_msg || '';
+  const links = (d.url_publica ? '<a href="' + d.url_publica + '" target="_blank">🌐 dashboard público</a>' : '')
+              + (d.ntfy_url ? (d.url_publica ? ' · ' : '') + '<a href="' + d.ntfy_url + '" target="_blank">🔔 alertas</a>' : '');
+  if ($('nubeLinks').dataset.v !== links){
+    $('nubeLinks').dataset.v = links; $('nubeLinks').innerHTML = links ? '· ' + links : '';
+    if (d.url_publica) log('Nube: dashboard público en ' + d.url_publica, 'g');
+  }
+  if (d.nube_msg && d.nube !== undefined && d.nube !== nubePrev && nubePrev !== undefined)
+    log(d.nube ? 'Nube: datos enviados (' + d.nube_msg + ')' : 'Nube: ' + (d.nube_msg || 'error'), d.nube ? 'g' : 'w');
+  nubePrev = d.nube;
+  emisorOk = d.emisor !== false;
+  if (oledPrev !== null && emisorOk !== oledPrev) log(emisorOk ? 'Emisor ESP32 en línea' : 'Emisor ESP32 no responde', emisorOk ? 'g' : 'a');
+  if (!emisorOk) $('zona').textContent = 'SIN EMISOR';
+  if (camPrev !== null && camOn !== camPrev) log(camOn ? 'ESP-CAM conectada' : 'ESP-CAM desconectada', camOn ? 'g' : 'w');
+  oledPrev = emisorOk; camPrev = camOn;
+
+  $('camEst').textContent = camOn ? (d.cam == 1 ? 'detección' : 'en línea') : 'offline';
+  refrescarCamara(d.cam_url, camOn, ahora);
+
+  hist.push([ahora, valida ? dist : null]);
+  while (hist.length && ahora - hist[0][0] > 60000) hist.shift();
+  const vals = hist.map(h => h[1]).filter(v => v !== null);
+  $('sMin').textContent = vals.length ? Math.round(Math.min(...vals)) + ' cm' : '—';
+  $('sAl').textContent = nAl;
+  $('sUp').textContent = fmtUp(d.up);
+  dibujar();
+  resp++;
+}
+
+function dibujar(){
+  const c = $('chart'), r = window.devicePixelRatio || 1, W = c.clientWidth, H = c.clientHeight;
+  if (c.width !== W*r){ c.width = W*r; c.height = H*r; }
+  const x = c.getContext('2d'); x.setTransform(r,0,0,r,0,0); x.clearRect(0,0,W,H);
+  const L = 30, B = H - 16, T = 6, y = v => B - Math.min(v, ESCALA)/ESCALA*(B - T), ahora = Date.now();
+  [['ALTO',0,cfg.alto],['CUIDADO',cfg.alto,cfg.cuidado],['PRECAUCION',cfg.cuidado,cfg.precaucion]].forEach(z => {
+    x.fillStyle = COL[z[0]] + '1c'; x.fillRect(L, y(z[2]), W - L, y(z[1]) - y(z[2]));
+  });
+  x.fillStyle = '#7d8a99'; x.font = '10px system-ui'; x.textAlign = 'right'; x.textBaseline = 'middle';
+  [0, cfg.alto, cfg.cuidado, cfg.precaucion, ESCALA].forEach(v => {
+    x.fillText(v, L - 6, y(v));
+    x.strokeStyle = '#1e2833'; x.beginPath(); x.moveTo(L, y(v)); x.lineTo(W, y(v)); x.stroke();
+  });
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  ['-60s','-30s','ahora'].forEach((t,i) => x.fillText(t, L + (W - L)*i/2 + (i === 0 ? 14 : i === 2 ? -16 : 0), H - 2));
+  x.lineWidth = 2; x.lineJoin = 'round'; x.strokeStyle = '#e6edf3'; x.beginPath();
+  let pen = false;
+  hist.forEach(h => {
+    if (h[1] === null){ pen = false; return; }
+    const px = L + (W - L)*(1 - (ahora - h[0])/60000), py = y(h[1]);
+    pen ? x.lineTo(px, py) : x.moveTo(px, py); pen = true;
+  });
+  x.stroke();
+  const u = hist[hist.length - 1];
+  if (u && u[1] !== null){ x.fillStyle = COL[zona]; x.beginPath(); x.arc(W - 3, y(u[1]), 4, 0, 7); x.fill(); }
+}
+
+function beep(ms, f){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.frequency.value = f; o.type = 'square'; g.gain.value = 0.06;
+  o.connect(g).connect(actx.destination); o.start(); o.stop(actx.currentTime + ms/1000);
+}
+setInterval(() => {
+  if (!sonido || !conectado) return;
+  const t = Date.now();
+  let per = 0, f = 1400;
+  if (estado.alarma){ per = 250; f = 900; }
+  else if (estado.valida) per = {ALTO:130, CUIDADO:320, PRECAUCION:800}[estado.zona] || 0;
+  if (per && t >= sigBeep){ beep(Math.min(per*0.45, 120), f); sigBeep = t + per; }
+}, 20);
+$('btnSon').onclick = () => {
+  sonido = !sonido;
+  if (sonido && !actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  $('btnSon').textContent = 'Sonido: ' + (sonido ? 'on' : 'off');
+  $('btnSon').classList.toggle('on', sonido);
+};
+$('btnClr').onclick = () => { $('log').innerHTML = ''; };
+
+async function tick(){
+  const ctl = new AbortController(), to = setTimeout(() => ctl.abort(), 1500);
+  try {
+    const r = await fetch('/data', {signal: ctl.signal, cache: 'no-store'});
+    const d = await r.json();
+    if (conectado !== true) log('Conectado al servidor', 'g');
+    render(d);
+    conectado = true;
+  } catch (e) {
+    if (conectado !== false) log('Sin conexión con el servidor', 'a');
+    conectado = false;
+    document.body.classList.remove('alarma');
+    $('zona').textContent = 'SIN SEÑAL';
+    document.documentElement.style.setProperty('--z', '#475569');
+  } finally {
+    clearTimeout(to);
+    pill('pEmisor', conectado && emisorOk);
+    setTimeout(tick, 100);
+  }
+}
+setInterval(() => { $('hz').textContent = resp + ' Hz'; resp = 0; }, 1000);
+window.addEventListener('resize', () => cfg && dibujar());
+log('Dashboard iniciado');
+tick();
+</script>
+</body>
+</html>
