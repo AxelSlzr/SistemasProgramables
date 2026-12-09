@@ -1,0 +1,37 @@
+# ==============================================================================
+# Proyecto: BlindSpot AI (BS-AI) - Auxiliar de estacionamiento inteligente
+# Objetivo: Archivos que Git no debe subir al repositorio.
+# Integrantes: Diego Martinez Caudillo y Axel Salazar
+# ==============================================================================
+
+# Python / herramientas
+__pycache__/
+*.pyc
+.venv/
+venv/
+
+# Firmware descargado (no se sube, se baja de micropython.org)
+*.bin
+
+# Modelo de IA (se descarga solo la primera vez que corre el servidor)
+*.pt
+
+# Datos generados por el servidor
+registro.csv
+# Canal privado de alertas ntfy (quien lo conozca puede leer las alertas)
+nube_tema.txt
+
+# Editores y sistema
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Archivos temporales de Word
+~$*
+
+# Videos (se suben a YouTube/Drive y se pone el link en el README)
+*.mp4
+*.mov
+*.avi
