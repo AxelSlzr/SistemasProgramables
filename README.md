@@ -9,7 +9,7 @@
 - **Integrantes:**
   - Diego Martínez Caudillo
   - Axel Salazar
-- **Video demostrativo:** <https://youtu.be/iZUgji6KrC0>
+- **Video demostrativo:** <https://youtu.be/e1yDdBYt5DE>
 - **Repositorio:** <https://github.com/AxelSlzr/SistemasProgramables>
 - **Reporte final:** [`Docs/Reporte Final.docx`](Docs/Reporte%20Final.docx) · [PDF](Docs/Reporte%20Final.pdf)
 
